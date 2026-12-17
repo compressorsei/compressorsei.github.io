@@ -472,7 +472,8 @@ async function renderPage(doc, i, dpi, type, q) {
   const p = await doc.getPage(i), vp1 = p.getViewport({scale: 1}), vp = p.getViewport({scale: dpi / 72});
   const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  await p.render({canvasContext: x, viewport: vp}).promise;
+  /* "print" draws without waiting for screen frames, so a PDF keeps going in a background tab */
+  await p.render({canvasContext: x, viewport: vp, intent: 'print'}).promise;
   const b = await new Promise(r => c.toBlob(r, type, q));
   const out = {b, w: vp1.width, h: vp1.height, pw: c.width, ph: c.height};
   c.width = c.height = 0; p.cleanup();
