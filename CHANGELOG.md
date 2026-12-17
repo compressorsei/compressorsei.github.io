@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.0.1 (2026-12-17)
+
+- Correção: um PDF parava em "Conferindo…" ou "Comprimindo…" quando a aba ficava em segundo plano ou o navegador era minimizado. Agora o processamento continua sem a aba precisar estar na tela.
+
 ## 1.0.0 (2026-12-17)
 
 Primeira versão publicada.
