@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compressor de arquivos</title>
+<meta name="claude:search" content="Compressor de fotos e PDFs que roda no navegador, em três passos: escolher os arquivos, dizer para que vai usar (SEI, e-mail, WhatsApp, site ou guardar com qualidade) e baixar o resultado. A opção SEI segue regras prontas: PDF de até 20 MB, divisão em partes v1 e v2, fotos juntadas em PDF A4 e nome no padrão tipo, número e ano. Tem ajustes avançados, comparador antes e depois com zoom e visual branco com faixa verde e números vermelhos. Parecido com TinyPNG, Squoosh ou iLovePDF.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#009640;--gd:light-dark(#007a33,#3fbf73);--r:#c00d0d;--rt:light-dark(#c00d0d,#ff8a80);--bg:light-dark(#ffffff,#0e1813);--card:light-dark(#f4f7f5,#15231b);--line:light-dark(#d9e1dc,#2a3d31);--gl:light-dark(#e5f4ec,#173a26);--ink:light-dark(#2b2b2b,#eef3ef);--mute:light-dark(#5a6470,#a7b4ab);--hd:light-dark(#009640,#00672c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Montserrat,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--gd)}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+header{background:var(--hd);color:#fff;padding-block:28px 26px}
+header .in,main,footer .in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800}
+header p{margin:0;max-width:62ch;font-size:17px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:"a c" "b c";gap:20px 28px;padding-block:24px 40px;align-items:start}
+#s1{grid-area:a}#s2{grid-area:b}#s3{grid-area:c}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"}}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{display:flex;align-items:center;gap:12px;font-size:21px;margin:0 0 14px;font-weight:700;line-height:1.2}
+h2 .n{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--r);color:#fff;font-size:18px;font-weight:800}
+h3{font-size:17px;margin:18px 0 6px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 16px;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--g)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.pri{background:var(--g);border-color:var(--g);color:#fff}
+.pri:hover{background:#007a33;border-color:#007a33}
+.drop{position:relative;display:grid;justify-items:center;text-align:center;gap:8px;padding:26px 16px;border:3px dashed var(--g);border-radius:14px;background:var(--bg);cursor:pointer}
+.drop.on{background:var(--gl)}
+.drop svg{width:64px;height:64px}
+.drop .btn{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:18px}
+.drop small{color:var(--mute);font-size:15px}
+.drop .touch{display:none}
+@media(pointer:coarse){.drop .touch{display:block}.drop .mouse{display:none}}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop:focus-within{outline:3px solid var(--g);outline-offset:3px}
+.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr));gap:10px}
+.uses button{display:grid;gap:2px;text-align:left;padding:12px 14px;min-height:72px;align-content:center}
+.uses b{font-size:17px}
+.uses span{font-size:14px;font-weight:500;color:var(--mute)}
+.uses button[aria-pressed=true]{border-color:var(--g);background:var(--gl)}
+.uses button[aria-pressed=true] b::before{content:"✓ ";color:var(--gd)}
+.uses .sei{border-color:var(--g)}
+.box{margin-top:16px;border-top:1px solid var(--line);padding-top:4px}
+.rules{margin:6px 0 0;padding:12px 14px 12px 34px;background:var(--bg);border:1px solid var(--line);border-radius:12px;font-size:15px}
+.rules li{margin:3px 0}
+.rules li::marker{color:var(--g)}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--gd)}
+.f{display:grid;gap:6px;margin:16px 0 0}
+.f>span:first-child{font-weight:600}
+.f small,.hint{color:var(--mute);font-size:14px;line-height:1.45}
+select,input[type=text],input[type=number]{min-height:48px;font-size:16px;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:0 12px;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.sz{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px}
+input[type=range]{width:100%;accent-color:var(--g);height:32px}
+.val{color:var(--gd);font-weight:800}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-top:16px;cursor:pointer}
+.chk input{width:22px;height:22px;margin-top:2px;accent-color:var(--g);flex:none}
+.bgrow{display:flex;gap:12px;align-items:center}
+input[type=color]{width:48px;height:48px;border:2px solid var(--line);border-radius:10px;background:none;padding:2px;flex:none}
+.prev{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--gl);font-size:15px;overflow-wrap:anywhere}
+.prev b{font-weight:700}
+.reset{margin-top:18px}
+.sum{display:grid;gap:12px;padding:16px;border-radius:12px;background:var(--gl);margin-bottom:14px}
+.sum .big{font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:800;color:var(--gd)}
+.sum p{margin:0;font-weight:500}
+.sum .acts{display:flex;gap:10px;flex-wrap:wrap}
+.sum .acts .pri{font-size:18px;min-height:52px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.row.bun{border:2px solid var(--g)}
+.th{width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--line)}
+.nm{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:13px;background:var(--r);color:#fff;border-radius:6px;padding:1px 7px;margin-left:6px;font-weight:600}
+.meta,.out{display:block;color:var(--mute);font-size:14px}
+.out b{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.msg{display:block;font-size:14px;margin-top:4px;color:var(--gd)}
+.msg.w{color:var(--rt)}
+.ok{display:inline-block;margin-top:6px;font-size:14px;font-weight:700;color:var(--gd)}
+.bars{height:10px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}
+.bars i{display:block;height:100%;background:var(--g);border-radius:5px}
+.bars i.up{background:var(--r)}
+.bars i.wait{width:35%;background:var(--g);opacity:.5;animation:slide 1.2s ease-in-out infinite alternate}
+@keyframes slide{to{transform:translateX(185%)}}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.num strong{display:block;font-size:24px;line-height:1.1;font-weight:800}
+.num span{font-size:14px;color:var(--mute);white-space:nowrap}
+.act{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.act button{min-height:44px;font-size:15px}
+.act .del{color:var(--rt)}
+.empty{text-align:center;color:var(--mute);padding:26px 10px;border:2px dashed var(--line);border-radius:12px}
+.note{font-size:14px;color:var(--mute);margin:12px 0 0}
+footer{padding-block:0 32px;color:var(--mute);font-size:14px}
+dialog{width:min(1100px,96vw);max-width:none;max-height:94vh;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px}
+dialog::backdrop{background:#000a}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.dh h2{margin:0}
+.labels{display:flex;justify-content:space-between;gap:10px;margin:10px 0 6px;font-size:14px;font-weight:600}
+.labels span:last-child{text-align:right;color:var(--gd)}
+.view{overflow:auto;max-height:62vh;border-radius:10px;background:#1b1b1b;touch-action:pan-x pan-y}
+.stage{position:relative;margin:0 auto;width:min(100%,calc(62vh * var(--ar,1.5)));user-select:none;-webkit-user-select:none}
+.stage.z{width:var(--nw)}
+.stage img{display:block;width:100%;height:auto;max-width:none}
+.top{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x,50%))}
+.top img{height:100%}
+.ln{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
+.dfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.dfoot label{flex:1 1 220px;display:grid;gap:2px;font-size:14px;font-weight:600}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:90vw;z-index:9}
+#toast.on{opacity:1}
+@media(max-width:560px){.row{grid-template-columns:52px minmax(0,1fr)}.th{width:52px;height:52px}.num{grid-column:2;text-align:left}.num strong{display:inline;font-size:20px;margin-right:8px}.act button{flex:1 1 auto}.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.three label:first-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>Compressor de arquivos</h1>
+  <p>Deixe fotos e PDFs prontos para o SEI, para enviar por e-mail ou WhatsApp, ou para publicar em site. Seus arquivos não saem deste aparelho.</p>
+</div></header>
+
+<main class="band">
+  <section id="s1">
+    <h2><span class="n">1</span>Escolha os arquivos</h2>
+    <label class="drop" id="drop">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h26l12 12v40H14z" fill="var(--gl)" stroke="var(--g)" stroke-width="3" stroke-linejoin="round"/><path d="M40 6v12h12" fill="none" stroke="var(--g)" stroke-width="3" stroke-linejoin="round"/><path d="M33 26v20m-8-8 8 8 8-8" fill="none" stroke="var(--r)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="btn">Escolher arquivos</span>
+      <small class="mouse">ou arraste para cá fotos (JPG, PNG, WebP) e PDFs</small>
+      <small class="touch">Aceita fotos (JPG, PNG, WebP) e PDFs</small>
+      <input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,application/pdf,.pdf" multiple aria-label="Escolher arquivos">
+    </label>
+  </section>
+
+  <section id="s2">
+    <h2><span class="n">2</span>Para que você vai usar?</h2>
+    <div class="uses" id="uses">
+      <button type="button" data-p="sei" class="sei" aria-pressed="false"><b>Enviar para o SEI</b><span>PDF de até 20 MB, nome no padrão</span></button>
+      <button type="button" data-p="email" aria-pressed="false"><b>Enviar por e-mail</b><span>Até 1 MB por arquivo</span></button>
+      <button type="button" data-p="zap" aria-pressed="false"><b>WhatsApp</b><span>Até 500 KB, abre rápido</span></button>
+      <button type="button" data-p="web" aria-pressed="false"><b>Publicar em site</b><span>Bem leve, até 200 KB</span></button>
+      <button type="button" data-p="alta" aria-pressed="false"><b>Guardar com qualidade</b><span>Diminui pouco, quase sem perda</span></button>
+      <button type="button" data-p="custom" aria-pressed="false"><b>Do meu jeito</b><span>Você escolhe os ajustes</span></button>
+    </div>
+
+    <div class="box" id="seiBox" hidden>
+      <h3>Regras do SEI já aplicadas</h3>
+      <ul class="rules" style="list-style:disc;display:block">
+        <li>Tudo sai em PDF. Fotos de documentos viram páginas A4.</li>
+        <li>Até 20 MB por arquivo. Se passar, o app divide em partes (_v1, _v2…).</li>
+        <li>Nome com tipo do documento, número e ano, separados por "_".</li>
+        <li>Com vários arquivos, o primeiro da lista é o principal e os outros viram anexos (_anexo1, _anexo2…).</li>
+      </ul>
+
+      <h3>Nome do documento</h3>
+      <div class="three">
+        <label for="seiTipo">Tipo<input type="text" id="seiTipo" list="tipos" placeholder="Ex.: Of" autocomplete="off"></label>
+        <label for="seiNum">Número<input type="text" id="seiNum" inputmode="numeric" placeholder="Ex.: 012" autocomplete="off"></label>
+        <label for="seiAno">Ano<input type="text" id="seiAno" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      </div>
+      <datalist id="tipos">
+        <option value="Of">Ofício</option><option value="Memo">Memorando</option><option value="Req">Requerimento</option>
+        <option value="Res">Resolução</option><option value="Port">Portaria</option><option value="Pregão">Pregão</option>
+        <option value="Contrato">Contrato</option><option value="NF">Nota fiscal</option><option value="Cert">Certidão</option>
+        <option value="Decl">Declaração</option><option value="Parecer">Parecer</option><option value="Relatório">Relatório</option>
+      </datalist>
+      <div class="prev" id="seiPrev"></div>
+      <small class="hint">Deixe em branco para manter o nome original de cada arquivo.</small>
+
+      <label class="chk"><input type="checkbox" id="seiJoin" checked><span>Juntar todas as fotos em um único PDF, na ordem da lista</span></label>
+
+      <label class="f"><span>Se um PDF passar de 20 MB</span>
+        <select id="seiBig">
+          <option value="split">Dividir em partes, sem perder qualidade (recomendado)</option>
+          <option value="compress">Comprimir em um arquivo só (o texto vira imagem)</option>
+        </select>
+      </label>
+      <p class="note">Ao digitalizar no scanner, use 300 dpi, reconhecimento de texto (OCR) ligado e, se possível, PDF/A. O app não converte para PDF/A. Fonte: <a href="https://leis.alesc.sc.gov.br/ato-normativo/22150">Instrução Normativa nº 001/2021 da Alesc</a>.</p>
+    </div>
+
+    <details id="adv">
+      <summary>Ajustes avançados</summary>
+
+      <div class="f"><span>Tamanho máximo de cada arquivo</span>
+        <div class="sz">
+          <input type="text" id="max" inputmode="decimal" placeholder="Sem limite" aria-label="Tamanho máximo">
+          <select id="unit" aria-label="Unidade do tamanho"><option>KB</option><option selected>MB</option></select>
+        </div>
+        <small>1 MB = 1.000 KB, mais ou menos. Deixe vazio para não ter limite.</small>
+      </div>
+
+      <label class="f"><span>Qualidade: <span class="val" id="qv">80</span></span>
+        <input type="range" id="q" min="10" max="100" step="1" value="80">
+        <small>Quanto maior, mais bonito e mais pesado.</small>
+      </label>
+
+      <label class="f"><span>Qualidade mínima aceitável: <span class="val" id="qminv">40</span></span>
+        <input type="range" id="qmin" min="10" max="95" step="1" value="40">
+        <small>Para caber no tamanho máximo, o app baixa a qualidade só até aqui. Se ainda não couber, diminui o tamanho da imagem.</small>
+      </label>
+
+      <label class="f"><span>Tipo da foto pronta</span>
+        <select id="fmt">
+          <option value="keep">O mesmo da foto original</option>
+          <option value="image/jpeg">JPG: o mais comum, abre em qualquer lugar</option>
+          <option value="image/webp">WebP: mais leve, ideal para sites</option>
+          <option value="image/png">PNG: sem perda, mantém fundo transparente</option>
+        </select>
+      </label>
+
+      <div class="f"><span>Tamanho máximo da foto, em pixels</span>
+        <div class="two">
+          <input type="number" id="mw" min="1" inputmode="numeric" placeholder="Largura" aria-label="Largura máxima em pixels">
+          <input type="number" id="mh" min="1" inputmode="numeric" placeholder="Altura" aria-label="Altura máxima em pixels">
+        </div>
+        <small>A foto não fica deformada. Uma tela de computador tem cerca de 1920 de largura.</small>
+      </div>
+
+      <label class="f"><span>Nitidez das páginas do PDF</span>
+        <select id="dpi">
+          <option value="200">Muito alta (arquivo maior)</option>
+          <option value="150">Alta: boa para imprimir</option>
+          <option value="120">Média: boa para ler na tela</option>
+          <option value="100">Leve</option>
+          <option value="80">Muito leve (texto pequeno pode ficar borrado)</option>
+        </select>
+        <small>Atenção: no PDF comprimido o texto vira imagem e não dá mais para selecionar ou copiar.</small>
+      </label>
+
+      <label class="f"><span>Informações guardadas na foto</span>
+        <select id="meta">
+          <option value="none">Apagar tudo (mais privacidade)</option>
+          <option value="nogps">Manter data e câmera, apagar o local</option>
+          <option value="all">Manter tudo, inclusive o local</option>
+        </select>
+        <small>Fotos de celular guardam data, modelo da câmera e às vezes o lugar onde foram tiradas. Só dá para manter em fotos JPG.</small>
+      </label>
+
+      <label class="f"><span>Nome dos arquivos prontos</span>
+        <select id="nm">
+          <option value="suf">Nome original + "-comprimido"</option>
+          <option value="orig">Igual ao original</option>
+          <option value="num">Um nome novo, numerado</option>
+        </select>
+      </label>
+      <label class="f" id="nbaseRow" hidden><span>Nome novo</span>
+        <input type="text" id="nbase" value="arquivo" maxlength="80" autocomplete="off">
+      </label>
+      <small class="hint" id="nmEx"></small>
+
+      <label class="chk"><input type="checkbox" id="keep" checked><span>Se não der para diminuir, manter o arquivo original</span></label>
+
+      <div class="f"><span>Cor para fundos transparentes</span>
+        <div class="bgrow"><input type="color" id="bg" value="#ffffff" aria-label="Cor de fundo"><small>Fotos JPG não têm transparência. Esta cor preenche o fundo.</small></div>
+      </div>
+
+      <button type="button" class="reset" id="reset">Voltar aos ajustes iniciais</button>
+    </details>
+  </section>
+
+  <section id="s3">
+    <h2><span class="n">3</span>Baixe o resultado</h2>
+    <div class="sum" id="sum" hidden>
+      <span class="big" id="pct"></span>
+      <p id="tot"></p>
+      <div class="acts">
+        <button type="button" id="all" class="pri">Baixar tudo</button>
+        <button type="button" id="clear">Começar de novo</button>
+      </div>
+      <small class="hint" id="zipHint">Com mais de um arquivo, você recebe um .zip, uma pasta compactada. No Windows, clique duas vezes nela para ver os arquivos.</small>
+    </div>
+    <ul id="list"></ul>
+    <p class="note" id="sampleNote" hidden>A foto marcada como exemplo é só uma demonstração. Ela some quando você escolher seus arquivos.</p>
+  </section>
+</main>
+<footer class="band"><div class="in">Ferramenta independente. Os arquivos são processados no próprio navegador; para PDF e .zip é preciso estar conectado à internet. Versão <span id="ver">1.0.0</span>.</div></footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><h2 id="dt">Antes e depois</h2><button type="button" id="dclose">Fechar</button></div>
+  <div class="labels"><span id="la">Original</span><span id="lb">Comprimido</span></div>
+  <div class="view" id="view">
+    <div class="stage" id="stage">
+      <img id="ia" alt="Original">
+      <div class="top"><img id="ib" alt="Comprimido"></div>
+      <div class="ln"></div>
+    </div>
+  </div>
+  <div class="dfoot">
+    <label for="cx">Arraste para comparar<input type="range" id="cx" min="0" max="100" value="50"></label>
+    <button type="button" id="zoom" aria-pressed="false">Ver em tamanho real</button>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtB = b => b < 1024 ? b + ' bytes' : b < 1048576 ? Math.max(1, Math.round(b/1024)) + ' KB' : (b/1048576).toFixed(1).replace('.', ',') + ' MB';
+const EXT = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+const KIND = {'image/jpeg':'JPG','image/png':'PNG','image/webp':'WebP','application/pdf':'PDF'};
+const APP_VERSION = '1.0.0';
+const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/';
+const MB = 1048576, SEI_MAX = 20 * MB;
+const DEF = {max:'1', unit:'MB', q:'80', qmin:'45', fmt:'image/jpeg', mw:'1920', mh:'1920', dpi:'150', meta:'none', nm:'suf', nbase:'arquivo', keep:true, bg:'#ffffff',
+  seiTipo:'', seiNum:'', seiAno:String(new Date().getFullYear()), seiJoin:true, seiBig:'split'};
+const PRESETS = {
+  email: {max:'1', unit:'MB', q:'80', qmin:'45', fmt:'image/jpeg', mw:'1920', mh:'1920', dpi:'150'},
+  zap:   {max:'500', unit:'KB', q:'75', qmin:'40', fmt:'image/jpeg', mw:'1600', mh:'1600', dpi:'120'},
+  web:   {max:'200', unit:'KB', q:'72', qmin:'35', fmt:'image/webp', mw:'1280', mh:'1280', dpi:'100'},
+  alta:  {max:'', unit:'MB', q:'90', qmin:'70', fmt:'keep', mw:'', mh:'', dpi:'200'}
+};
+/* fixed SEI rules: A4 at 300 dpi for photos, 20 MB per file */
+const SEI_IMG = {max:0, q:.85, qmin:.6, fmt:'image/jpeg', mw:3508, mh:3508, meta:'none', keep:false, bg:'#ffffff'};
+const SEI_PDF = {max:SEI_MAX, q:.75, qmin:.5, dpi:300, keep:false};
+const RECOMP = ['max','unit','q','qmin','fmt','mw','mh','dpi','meta','keep','bg','seiJoin','seiBig'];
+const NAMING = ['nm','nbase','seiTipo','seiNum','seiAno'];
+const FIELDS = [...RECOMP, ...NAMING];
+let items = [], seq = 0, run = 0, timer, preset = 'sei', bundle = null, bundleTok = 0, G = [];
+
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 4000); };
+const val = k => { const e = $('#' + k); return e.type === 'checkbox' ? e.checked : e.value; };
+const put = (k, v) => { const e = $('#' + k); if (e.type === 'checkbox') e.checked = v; else e.value = v; };
+const sei = () => preset === 'sei';
+
+function opts() {
+  const max = parseFloat(String($('#max').value).replace(',', '.'));
+  const q = +$('#q').value;
+  return {
+    max: max > 0 ? Math.floor(max * ($('#unit').value === 'MB' ? MB : 1024)) : 0,
+    q: q / 100, qmin: Math.min(+$('#qmin').value, q) / 100,
+    fmt: $('#fmt').value, mw: +$('#mw').value || 0, mh: +$('#mh').value || 0,
+    dpi: +$('#dpi').value, meta: $('#meta').value, keep: $('#keep').checked, bg: $('#bg').value
+  };
+}
+
+/* ---------- photo metadata (EXIF) ---------- */
+async function readExif(file) {
+  if (file.type !== 'image/jpeg') return null;
+  const b = new Uint8Array(await file.slice(0, 262144).arrayBuffer());
+  if (b[0] !== 0xFF || b[1] !== 0xD8) return null;
+  let p = 2;
+  while (p + 9 < b.length && b[p] === 0xFF) {
+    const m = b[p + 1], len = b[p + 2] << 8 | b[p + 3];
+    if (m === 0xE1 && b[p + 4] === 0x45 && b[p + 5] === 0x78 && b[p + 6] === 0x69 && b[p + 7] === 0x66) return b.slice(p, p + 2 + len);
+    if (m === 0xDA) return null;
+    p += 2 + len;
+  }
+  return null;
+}
+function fixExif(seg, keepGps) {
+  try {
+    const s = seg.slice(), dv = new DataView(s.buffer), t = 10;
+    const le = dv.getUint16(t) === 0x4949;
+    const u16 = o => dv.getUint16(t + o, le), u32 = o => dv.getUint32(t + o, le);
+    const SZ = {1:1, 2:1, 3:2, 4:4, 5:8, 6:1, 7:1, 8:2, 9:4, 10:8, 11:4, 12:8};
+    const ifd0 = u32(4), n = u16(ifd0);
+    for (let i = 0; i < n; i++) {
+      const e = ifd0 + 2 + i * 12, tag = u16(e);
+      if (tag === 0x0112) dv.setUint16(t + e + 8, 1, le);           /* orientation: already applied */
+      if (tag === 0x8825 && !keepGps) {                               /* wipe GPS block */
+        const g = u32(e + 8), m = u16(g);
+        for (let k = 0; k < m; k++) {
+          const ge = g + 2 + k * 12, size = (SZ[u16(ge + 2)] || 1) * u32(ge + 4);
+          if (size > 4) s.fill(0, t + u32(ge + 8), t + u32(ge + 8) + size);
+        }
+        s.fill(0, t + g + 2, t + g + 2 + m * 12);
+        dv.setUint16(t + g, 0, le);
+      }
+    }
+    return s;
+  } catch { return null; }
+}
+async function withExif(jpeg, exif) {
+  const b = new Uint8Array(await jpeg.arrayBuffer());
+  let p = 2;
+  if (b[2] === 0xFF && b[3] === 0xE0) p = 4 + (b[4] << 8 | b[5]);   /* drop JFIF header */
+  return new Blob([b.subarray(0, 2), exif, b.subarray(p)], {type: 'image/jpeg'});
+}
+
+/* ---------- photos ---------- */
+async function decode(file) {
+  try { return await createImageBitmap(file, {imageOrientation: 'from-image'}); }
+  catch {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.src = url;
+    try { await img.decode(); } finally { URL.revokeObjectURL(url); }
+    return img;
+  }
+}
+
+async function compressImg(file, o) {
+  let src;
+  try { src = await decode(file); }
+  catch { throw new Error(/\.hei[cf]$/i.test(file.name) ? 'Fotos HEIC do iPhone ainda não são aceitas. No iPhone, envie como JPG.' : 'Não foi possível abrir esta foto.'); }
+  const ow = src.width, oh = src.height;
+  const type = o.fmt === 'keep' ? (EXT[file.type] && file.type !== 'application/pdf' ? file.type : 'image/jpeg') : o.fmt;
+  const lossy = type !== 'image/png';
+  const orig = await readExif(file);
+  let exif = null, metaMsg = '';
+  if (o.meta !== 'none' && orig) {
+    if (type === 'image/jpeg') exif = fixExif(orig, o.meta === 'all');
+    else metaMsg = 'As informações da foto foram apagadas: só dá para mantê-las em JPG.';
+  }
+  const budget = o.max ? Math.max(1024, o.max - (exif ? exif.length : 0)) : 0;
+  const enc = async (scale, q) => {
+    const w = Math.max(1, Math.round(ow * scale)), h = Math.max(1, Math.round(oh * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    if (type === 'image/jpeg') { x.fillStyle = o.bg; x.fillRect(0, 0, w, h); }
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, w, h);
+    const b = await new Promise(r => c.toBlob(r, type, q));
+    c.width = c.height = 0;
+    return {b, w, h, q};
+  };
+  let s = Math.min(1, o.mw ? o.mw / ow : 1, o.mh ? o.mh / oh : 1);
+  let r = await enc(s, o.q), shrank = false;
+  if (budget && r.b.size > budget) {
+    for (let step = 0; step < 8 && r.b.size > budget; step++) {
+      if (lossy) {
+        const low = await enc(s, o.qmin);
+        if (low.b.size <= budget) {
+          let a = o.qmin, z = o.q; r = low;
+          for (let i = 0; i < 6; i++) { const m = (a + z) / 2, t = await enc(s, m); if (t.b.size <= budget) { r = t; a = m; } else z = m; }
+          break;
+        }
+        r = low;
+      }
+      s *= Math.max(0.5, Math.min(0.95, Math.sqrt(budget / r.b.size) * 0.95));
+      shrank = true;
+      r = await enc(s, lossy ? o.qmin : undefined);
+    }
+  }
+  src.close?.();
+  let blob = exif ? await withExif(r.b, exif) : r.b;
+  const msgs = [];
+  if (o.max && blob.size > o.max) msgs.push(['w', 'Não coube no tamanho máximo. Este é o menor resultado com a qualidade mínima escolhida.']);
+  else if (shrank) msgs.push(['', 'A foto foi diminuída para caber no tamanho máximo.']);
+  if (metaMsg) msgs.push(['', metaMsg]);
+  let out = {blob, type, w: r.w, h: r.h, ow, oh, q: lossy ? Math.round(r.q * 100) : null, msgs, kept: false};
+  const privacyOk = o.meta === 'all' || !orig;
+  if (o.keep && privacyOk && blob.size >= file.size && (!o.max || file.size <= o.max) && r.w === ow && r.h === oh && type === file.type)
+    out = {...out, blob: file, q: null, kept: true, msgs: [['', 'O original já era menor. O arquivo foi mantido como estava.']]};
+  return out;
+}
+
+/* ---------- PDF ---------- */
+let libs = null;
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('net')); document.head.append(s); });
+function pdfLibs() {
+  libs ??= Promise.all([loadScript(CDN + 'pdf.js/3.11.174/pdf.min.js'), loadScript(CDN + 'pdf-lib/1.17.1/pdf-lib.min.js')])
+    .then(() => { pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.js/3.11.174/pdf.worker.min.js'; })
+    .catch(() => { libs = null; throw new Error('Para trabalhar com PDF é preciso estar conectado à internet. Verifique a conexão e tente de novo.'); });
+  return libs;
+}
+async function openPdf(file) {
+  await pdfLibs();
+  try { return await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false}).promise; }
+  catch (e) { throw new Error(e?.name === 'PasswordException' ? 'Este PDF tem senha. Tire a senha e tente de novo.' : 'Não foi possível abrir este PDF. Ele pode estar danificado.'); }
+}
+async function renderPage(doc, i, dpi, type, q) {
+  const p = await doc.getPage(i), vp1 = p.getViewport({scale: 1}), vp = p.getViewport({scale: dpi / 72});
+  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  await p.render({canvasContext: x, viewport: vp}).promise;
+  const b = await new Promise(r => c.toBlob(r, type, q));
+  const out = {b, w: vp1.width, h: vp1.height, pw: c.width, ph: c.height};
+  c.width = c.height = 0; p.cleanup();
+  return out;
+}
+async function compressPdf(file, o, prog) {
+  prog('Preparando…');
+  const doc = await openPdf(file), N = doc.numPages;
+  const est = t => t + N * 800 + 2000;
+  let round = 0;
+  const pass = async (dpi, q) => {
+    round++;
+    const pages = []; let total = 0;
+    for (let i = 1; i <= N; i++) {
+      prog((round > 1 ? 'Ajustando ao tamanho máximo · ' : '') + `página ${i} de ${N}`);
+      const pg = await renderPage(doc, i, dpi, 'image/jpeg', q);
+      pages.push(pg); total += pg.b.size;
+    }
+    return {pages, total, dpi, q};
+  };
+  let dpi = o.dpi, r = await pass(dpi, o.q);
+  if (o.max && est(r.total) > o.max) {
+    for (let step = 0; step < 6; step++) {
+      const low = await pass(dpi, o.qmin);
+      if (est(low.total) <= o.max) {
+        let a = o.qmin, z = o.q; r = low;
+        for (let i = 0; i < 2; i++) { const m = (a + z) / 2, t = await pass(dpi, m); if (est(t.total) <= o.max) { r = t; a = m; } else z = m; }
+        break;
+      }
+      r = low;
+      if (dpi <= 50) break;
+      dpi = Math.max(50, Math.floor(dpi * Math.min(0.9, Math.sqrt(o.max / est(low.total)) * 0.95)));
+    }
+  }
+  prog('Montando o PDF…');
+  const out = await PDFLib.PDFDocument.create();
+  for (const pg of r.pages) {
+    const img = await out.embedJpg(await pg.b.arrayBuffer());
+    out.addPage([pg.w, pg.h]).drawImage(img, {x: 0, y: 0, width: pg.w, height: pg.h});
+  }
+  const blob = new Blob([await out.save({useObjectStreams: true})], {type: 'application/pdf'});
+  const first = r.pages[0];
+  doc.destroy();
+  const msgs = [];
+  if (o.max && blob.size > o.max) msgs.push(['w', 'Não coube no tamanho máximo. Este é o menor resultado com a qualidade mínima escolhida.']);
+  msgs.push(['', 'O texto virou imagem: não dá mais para selecionar ou copiar.']);
+  let res = {blob, type: 'application/pdf', pages: N, q: Math.round(r.q * 100), dpi: r.dpi, thumb: first.b, pw: first.pw, ph: first.ph, msgs, kept: false};
+  if (o.keep && blob.size >= file.size)
+    res = {...res, blob: file, kept: true, msgs: [['', 'Este PDF já estava compacto (deve ser só texto). O original foi mantido, com o texto pesquisável.']]};
+  return res;
+}
+
+/* ---------- SEI ---------- */
+const range = (a, b) => Array.from({length: b - a}, (_, i) => a + i);
+async function splitPdf(file, limit, prog) {
+  let src;
+  try { src = await PDFLib.PDFDocument.load(await file.arrayBuffer()); }
+  catch { throw new Error('Não foi possível dividir este PDF. Ele pode ter senha ou estar danificado.'); }
+  const N = src.getPageCount(), avg = file.size / N, parts = [];
+  const build = async (a, b) => {
+    const d = await PDFLib.PDFDocument.create();
+    (await d.copyPages(src, range(a, b))).forEach(p => d.addPage(p));
+    return new Blob([await d.save({useObjectStreams: false})], {type: 'application/pdf'});
+  };
+  let start = 0;
+  while (start < N) {
+    let n = Math.max(1, Math.min(N - start, Math.floor(limit * 0.9 / avg)));
+    prog(`Dividindo · parte ${parts.length + 1}`);
+    let b = await build(start, start + n);
+    while (b.size > limit && n > 1) {
+      n = Math.max(1, Math.min(n - 1, Math.floor(n * limit / b.size * 0.95)));
+      prog(`Dividindo · parte ${parts.length + 1}`);
+      b = await build(start, start + n);
+    }
+    parts.push(b); start += n;
+  }
+  return parts;
+}
+async function seiPdf(file, prog) {
+  prog('Conferindo…');
+  const doc = await openPdf(file), N = doc.numPages;
+  const th = await renderPage(doc, 1, 36, 'image/jpeg', .7);
+  doc.destroy();
+  const base = {type: 'application/pdf', pages: N, thumb: th.b, lossless: true};
+  if (file.size <= SEI_MAX)
+    return {...base, parts: [file], kept: true, msgs: [['', 'Já estava dentro do limite de 20 MB. O arquivo foi mantido como está, com o texto pesquisável.']]};
+  if (val('seiBig') === 'compress') {
+    const r = await compressPdf(file, SEI_PDF, prog);
+    return {...r, parts: [r.blob], lossless: false};
+  }
+  const parts = await splitPdf(file, SEI_MAX, prog);
+  const msgs = [['', `Passava de 20 MB e foi dividido em ${parts.length} partes, sem perder qualidade.`]];
+  if (parts.some(p => p.size > SEI_MAX)) msgs.push(['w', 'Uma das páginas sozinha passa de 20 MB. Escolha "Comprimir em um arquivo só" para essa página caber.']);
+  return {...base, parts, msgs};
+}
+async function photosPdf(list) {
+  const d = await PDFLib.PDFDocument.create();
+  for (const j of list) {
+    const img = await d.embedJpg(await j.blob.arrayBuffer());
+    const [W, H] = j.w > j.h ? [842, 595] : [595, 842];
+    const s = Math.min(W / j.w, H / j.h), w = j.w * s, h = j.h * s;
+    d.addPage([W, H]).drawImage(img, {x: (W - w) / 2, y: (H - h) / 2, width: w, height: h});
+  }
+  return new Blob([await d.save({useObjectStreams: false})], {type: 'application/pdf'});
+}
+async function packPhotos(list) {
+  await pdfLibs();
+  const vols = [[]]; let size = 0;
+  for (const j of list) {
+    if (size + j.blob.size + 4096 > SEI_MAX * 0.97 && vols.at(-1).length) { vols.push([]); size = 0; }
+    vols.at(-1).push(j); size += j.blob.size + 4096;
+  }
+  const parts = [];
+  for (const v of vols) parts.push(await photosPdf(v));
+  return parts;
+}
+const joinPhotos = () => sei() && val('seiJoin');
+const photoItems = () => items.filter(i => !i.pdf && i.r);
+async function rebuildBundle() {
+  const tok = ++bundleTok;
+  if (!joinPhotos() || !photoItems().length) { bundle = null; render(); return; }
+  bundle = {busy: true}; render();
+  try {
+    const parts = await packPhotos(photoItems().map(i => i.r));
+    if (tok === bundleTok) bundle = {parts, pages: photoItems().length};
+  } catch (e) { if (tok === bundleTok) bundle = {err: e?.message || 'Não foi possível montar o PDF das fotos.'}; }
+  if (tok === bundleTok) render();
+}
+
+/* ---------- names ---------- */
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+const clean = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\s+/g, ' ').trim();
+const seiClean = s => String(s).trim().replace(/[\\/]+/g, '-').replace(/[:*?"<>|#%&{}$!'@+`=\u0000-\u001f]+/g, '').replace(/\s+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+const stem = n => n.replace(/\.[^.]+$/, '');
+function seiBase() {
+  const t = seiClean(val('seiTipo'));
+  return t ? [t, seiClean(val('seiNum')), seiClean(val('seiAno'))].filter(Boolean).join('_') : '';
+}
+function outName(it) {
+  const o = val('nm'), r = it.r;
+  const ext = r.kept ? (it.name.match(/\.([^.]+)$/)?.[1] || EXT[it.file.type] || 'jpg') : EXT[r.type];
+  const base = clean(stem(it.name)) || 'arquivo';
+  if (o === 'orig') return `${base}.${ext}`;
+  if (o === 'num') return `${clean(val('nbase')) || 'arquivo'}-${String(items.indexOf(it) + 1).padStart(3, '0')}.${ext}`;
+  return `${base}-comprimido.${ext}`;
+}
+/* every downloadable group, in list order, with its file names */
+function groups() {
+  const g = [], S = sei(), join = joinPhotos();
+  let photosAt = -1;
+  for (const it of items) {
+    if (!it.r) continue;
+    if (S && !it.pdf && join) { if (photosAt < 0) { photosAt = g.length; if (bundle?.parts) g.push({bundle: true, parts: bundle.parts, src: 'Fotos'}); } continue; }
+    if (S && !it.pdf) { if (!it.r.parts) continue; g.push({it, parts: it.r.parts, src: stem(it.name)}); continue; }
+    g.push({it, parts: it.r.parts || [it.r.blob], src: stem(it.name)});
+  }
+  const base = seiBase();
+  g.forEach((x, k) => {
+    if (!S) { x.names = [outName(x.it)]; return; }
+    const b = base ? base + (k ? `_anexo${k}` : '') : (seiClean(x.src) || 'documento');
+    x.names = x.parts.length > 1 ? x.parts.map((_, i) => `${b}_v${i + 1}.pdf`) : [`${b}.pdf`];
+  });
+  return g;
+}
+function namingHint() {
+  $('#nbaseRow').hidden = val('nm') !== 'num';
+  const nb = clean(val('nbase')) || 'arquivo';
+  $('#nmEx').textContent = 'Exemplo: ' + {suf: 'ferias-comprimido.jpg', orig: 'ferias.jpg', num: `${nb}-001.jpg, ${nb}-002.jpg…`}[val('nm')];
+  const b = seiBase();
+  $('#seiPrev').innerHTML = b
+    ? `Vai ficar assim: <b>${esc(b)}.pdf</b>. Partes: <b>${esc(b)}_v1.pdf</b>. Anexos: <b>${esc(b)}_anexo1.pdf</b>`
+    : 'Preencha o tipo para dar o nome no padrão do SEI.';
+}
+
+/* ---------- list ---------- */
+function summary() {
+  const done = items.filter(i => i.r), busy = items.some(i => !i.r && !i.err) || bundle?.busy;
+  const files = G.flatMap(g => g.parts);
+  const o = done.reduce((a, i) => a + i.file.size, 0), n = files.reduce((a, b) => a + b.size, 0);
+  $('#sum').hidden = !items.length;
+  $('#sampleNote').hidden = !items.some(i => i.sample);
+  if (!items.length) return;
+  const pct = o ? Math.round((1 - n / o) * 100) : 0, c = files.length, fin = items.filter(i => i.r || i.err).length;
+  if (sei()) {
+    const bad = files.some(b => b.size > SEI_MAX);
+    $('#pct').textContent = busy ? 'Trabalhando…' : !c ? 'Nada pronto' : bad ? 'Atenção' : '✓ Pronto para o SEI';
+    $('#tot').textContent = busy ? `Preparando ${Math.min(fin + 1, items.length)} de ${items.length}… aguarde.`
+      : c ? `${c} arquivo${c > 1 ? 's' : ''} em PDF, ${fmtB(n)} no total. No SEI, envie um arquivo por vez.` : 'Nenhum arquivo pôde ser preparado.';
+  } else {
+    $('#pct').textContent = busy ? 'Trabalhando…' : pct > 0 ? `${pct}% menor` : 'Sem redução';
+    $('#tot').textContent = busy ? `Comprimindo ${Math.min(fin + 1, items.length)} de ${items.length}… aguarde.`
+      : c ? `${c === 1 ? 'Seu arquivo passou' : `Seus ${c} arquivos passaram`} de ${fmtB(o)} para ${fmtB(n)}.` : 'Nenhum arquivo pôde ser comprimido.';
+  }
+  $('#all').disabled = busy || !c;
+  $('#all').textContent = c > 1 ? `Baixar os ${c} arquivos (.zip)` : 'Baixar o arquivo';
+  $('#zipHint').hidden = c < 2;
+}
+
+function saveButtons(k, g) {
+  return g.parts.map((p, i) => `<button type="button" class="pri" data-a="save" data-k="${k}" data-p="${i}">${g.parts.length > 1 ? `Baixar parte ${i + 1}` : 'Baixar'}</button>`).join('');
+}
+function namesHtml(g) {
+  const many = g.parts.length > 1;
+  return `<span class="out">${many ? 'Partes' : 'Vai se chamar'}: ${g.names.map((n, i) => `<b>${esc(n)}</b>${many ? ` (${fmtB(g.parts[i].size)})` : ''}`).join(', ')}</span>`
+    + (sei() ? (g.parts.some(p => p.size > SEI_MAX) ? '<span class="msg w">Passa de 20 MB: o SEI não vai aceitar.</span>' : '<span class="ok">✓ Pronto para o SEI</span>') : '');
+}
+function bundleRow() {
+  const k = G.findIndex(g => g.bundle), g = G[k];
+  let body, acts = '';
+  if (bundle?.busy) body = '<span class="meta">Montando o PDF com as fotos…</span><div class="bars"><i class="wait"></i></div>';
+  else if (bundle?.err) body = `<span class="msg w">${esc(bundle.err)}</span>`;
+  else if (g) { body = `<span class="meta">PDF · ${bundle.pages} página${bundle.pages > 1 ? 's' : ''} em folha A4</span>${namesHtml(g)}`; acts = saveButtons(k, g); }
+  else return '';
+  return `<li class="row bun"><span class="th" style="display:grid;place-items:center;font-weight:800;color:var(--gd)">PDF</span>
+    <div><span class="nm">PDF com as fotos</span>${body}</div>
+    <div class="num">${g ? `<strong>${fmtB(g.parts.reduce((a, b) => a + b.size, 0))}</strong>` : ''}</div>
+    <div class="act">${acts}</div></li>`;
+}
+function rowHtml(i, idx) {
+  const r = i.r, S = sei();
+  let info, right = '', bar, msgs = '', acts = '', names = '';
+  const up = idx > 0 ? `<button type="button" data-a="up" aria-label="Mover ${esc(i.name)} para cima">Mover para cima</button>` : '';
+  if (r) {
+    const g = G.find(x => x.it === i), size = g ? g.parts.reduce((a, b) => a + b.size, 0) : r.blob.size;
+    const pct = Math.round((1 - size / i.file.size) * 100);
+    info = r.type === 'application/pdf'
+      ? `PDF · ${r.pages} página${r.pages > 1 ? 's' : ''}${r.kept || r.lossless ? '' : ' · qualidade ' + r.q}`
+      : `${KIND[r.type] || ''} · ${r.w} × ${r.h}${r.kept ? '' : ' · qualidade ' + (r.q ?? 'sem perda')}`;
+    if (S && !i.pdf && joinPhotos()) {
+      info = `Foto · página ${photoItems().indexOf(i) + 1} do PDF com as fotos`;
+      right = `<span>${fmtB(i.file.size)} → ${fmtB(r.blob.size)}</span>`;
+    } else {
+      if (S && !i.pdf) info = 'Foto · vira PDF em folha A4';
+      right = `<strong>${r.lossless && pct <= 0 ? 'mantido' : pct > 0 ? pct + '% menor' : pct < 0 ? (-pct) + '% maior' : 'igual'}</strong><span>${fmtB(i.file.size)} → ${fmtB(size)}</span>`;
+    }
+    bar = r.lossless ? '' : `<i class="${size > i.file.size ? 'up' : ''}" style="width:${Math.min(100, size / i.file.size * 100).toFixed(1)}%"></i>`;
+    msgs = r.msgs.map(([k, m]) => `<span class="msg ${k}">${esc(m)}</span>`).join('');
+    if (g) { names = namesHtml(g); acts = saveButtons(G.indexOf(g), g); }
+    if (!r.lossless && r.turl) acts = `<button type="button" data-a="cmp">Comparar antes e depois</button>` + acts;
+  } else if (i.err) {
+    info = 'Não deu certo'; bar = ''; msgs = `<span class="msg w">${esc(i.err)}</span>`;
+  } else {
+    info = i.prog || 'Na fila…'; bar = '<i class="wait"></i>';
+  }
+  const th = r?.turl || i.thumb;
+  return `<li class="row" data-id="${i.id}">
+    ${th ? `<img class="th" src="${th}" alt="">` : '<span class="th"></span>'}
+    <div><span class="nm">${esc(i.name)}${i.sample ? '<span class="tag">exemplo</span>' : ''}</span>
+      <span class="meta">${info}</span>${names}${msgs}
+      ${bar ? `<div class="bars">${bar}</div>` : ''}</div>
+    <div class="num">${right}</div>
+    <div class="act">${up}${acts}<button type="button" data-a="del" class="del" aria-label="Tirar ${esc(i.name)} da lista">Tirar da lista</button></div>
+  </li>`;
+}
+function render() {
+  G = groups();
+  let html = '', bunDone = false;
+  items.forEach((it, idx) => {
+    if (!bunDone && joinPhotos() && !it.pdf && (bundle || it.r)) { html += bundleRow(); bunDone = true; }
+    html += rowHtml(it, idx);
+  });
+  $('#list').innerHTML = items.length ? html : '<li class="empty">Os arquivos prontos aparecem aqui.</li>';
+  summary();
+}
+
+async function process(list) {
+  const my = ++run, o = opts(), S = sei();
+  for (const it of list) {
+    if (my !== run || !items.includes(it)) continue;
+    try {
+      const prog = t => {
+        if (my !== run || !items.includes(it)) throw new Error('cancelado');
+        it.prog = t; const m = $(`li[data-id="${it.id}"] .meta`); if (m) m.textContent = t;
+      };
+      prog(S ? 'Preparando…' : 'Comprimindo…');
+      let r;
+      if (S && it.pdf) r = await seiPdf(it.file, prog);
+      else if (S) { r = await compressImg(it.file, SEI_IMG); r.msgs = []; if (!joinPhotos()) r.parts = await packPhotos([r]); }
+      else r = it.pdf ? await compressPdf(it.file, o, prog) : await compressImg(it.file, o);
+      if (my !== run) return;
+      dropUrls(it);
+      if (r.blob && r.type !== 'application/pdf') r.url = URL.createObjectURL(r.blob);
+      r.turl = r.thumb ? URL.createObjectURL(r.thumb) : r.url;
+      it.r = r; it.err = null;
+    } catch (e) {
+      if (my !== run) return;
+      it.err = e?.message || 'Erro inesperado.';
+    }
+    render();
+  }
+  if (my !== run) return;
+  if (S) await rebuildBundle();
+  if (my === run && list.length && items.length && items.every(i => i.r || i.err))
+    toast(items.some(i => i.r) ? (S ? 'Pronto! Seus arquivos para o SEI estão no passo 3.' : 'Pronto! Seus arquivos estão no passo 3.') : 'Não foi possível preparar os arquivos.');
+}
+function dropUrls(it) { if (it.r) { if (it.r.url) URL.revokeObjectURL(it.r.url); if (it.r.turl && it.r.turl !== it.r.url) URL.revokeObjectURL(it.r.turl); } }
+function cleanup(it) { dropUrls(it); if (it.thumb) URL.revokeObjectURL(it.thumb); if (it.cmpA) URL.revokeObjectURL(it.cmpA); }
+
+function add(files, sample) {
+  const all = [...files], ok = [], bad = [];
+  for (const f of all) (/^image\//.test(f.type) || isPdf(f) ? ok : bad).push(f);
+  if (bad.length) toast(`Só fotos e PDFs podem ser usados. Ficou de fora: ${bad.map(f => f.name).slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}`);
+  if (!ok.length) return;
+  if (!sample) items = items.filter(i => { if (i.sample) cleanup(i); return !i.sample; });
+  for (const f of ok) {
+    const pdf = isPdf(f);
+    items.push({id: ++seq, file: f, name: f.name || `imagem-colada-${seq}.png`, pdf, thumb: pdf ? '' : URL.createObjectURL(f), sample});
+  }
+  render();
+  process(items.filter(i => !i.r && !i.err));
+}
+
+function recompress() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    items.forEach(i => { dropUrls(i); i.r = null; i.err = null; i.prog = ''; });
+    bundle = null; bundleTok++;
+    render();
+    process(items.slice());
+  }, 400);
+}
+
+function remember() { try { localStorage.setItem('compressor:v3', JSON.stringify({preset, f: Object.fromEntries(FIELDS.map(k => [k, val(k)]))})); } catch {} }
+function labels() { $('#qv').textContent = $('#q').value; $('#qminv').textContent = $('#qmin').value; namingHint(); }
+function markPreset(p) {
+  preset = p;
+  $$('#uses button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === p));
+  $('#seiBox').hidden = p !== 'sei';
+  $('#adv').hidden = p === 'sei';
+}
+function setPreset(p) {
+  const was = preset;
+  markPreset(p);
+  if (p === 'custom') { $('#adv').open = true; remember(); if (was === 'sei') recompress(); return; }
+  if (PRESETS[p]) for (const k in PRESETS[p]) put(k, PRESETS[p][k]);
+  labels(); remember(); recompress();
+  if (items.length) toast('Ajustado para: ' + $(`#uses [data-p="${p}"] b`).textContent);
+}
+
+/* ---------- downloads ---------- */
+let dl = null;
+const inClaude = !!window.claude?.use;
+if (inClaude) window.claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+async function save(name, blob) {
+  if (inClaude) {
+    if (!dl) { toast('Baixar não está disponível nesta tela.'); return false; }
+    try { await dl.save({filename: name, data: blob}); toast('Arquivo salvo: ' + name); return true; }
+    catch (e) { if (e?.code !== 'declined') toast('Não foi possível salvar. Tente de novo.'); return false; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  toast('Arquivo salvo na pasta Downloads: ' + name);
+  return true;
+}
+
+/* ---------- compare ---------- */
+let zoomed = false;
+function setX(v) { $('#stage').style.setProperty('--x', v + '%'); $('#cx').value = v; }
+function setZoom(z) {
+  zoomed = z; $('#zoom').setAttribute('aria-pressed', z);
+  $('#zoom').textContent = z ? 'Ver inteiro' : 'Ver em tamanho real';
+  $('#stage').classList.toggle('z', z);
+  const v = $('#view');
+  if (z) requestAnimationFrame(() => { v.scrollLeft = (v.scrollWidth - v.clientWidth) * (+$('#cx').value / 100); v.scrollTop = (v.scrollHeight - v.clientHeight) / 2; });
+}
+async function compare(it) {
+  const r = it.r, st = $('#stage');
+  let a = it.thumb, w = r.ow, h = r.oh;
+  if (it.pdf) {
+    toast('Preparando a comparação…');
+    try {
+      const doc = await openPdf(it.file), pg = await renderPage(doc, 1, Math.max(r.dpi || 150, 150), 'image/png');
+      doc.destroy();
+      if (it.cmpA) URL.revokeObjectURL(it.cmpA);
+      a = it.cmpA = URL.createObjectURL(pg.b); w = pg.pw; h = pg.ph;
+    } catch { toast('Não foi possível montar a comparação.'); return; }
+  }
+  st.style.setProperty('--ar', (w / h).toFixed(4));
+  st.style.setProperty('--nw', w + 'px');
+  $('#ia').src = a; $('#ib').src = r.turl;
+  $('#dt').textContent = it.pdf ? 'Antes e depois · página 1' : 'Antes e depois';
+  $('#la').textContent = 'Original · ' + fmtB(it.file.size);
+  $('#lb').textContent = 'Comprimido · ' + fmtB(r.blob.size);
+  setX(50); setZoom(false);
+  $('#dlg').showModal();
+}
+
+/* ---------- example ---------- */
+function sample() {
+  const w = 2400, h = 1600, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#7cc4e8'); g.addColorStop(.6, '#e9f6fb'); g.addColorStop(1, '#009640');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#fff6cc'; x.beginPath(); x.arc(w * .72, h * .28, h * .08, 0, 7); x.fill();
+  [['#5d9c7a', .55], ['#2f7a4f', .66], ['#0f5a31', .78]].forEach(([col, y], k) => {
+    x.fillStyle = col; x.beginPath(); x.moveTo(0, h);
+    for (let i = 0; i <= 14; i++) x.lineTo(w * i / 14, h * y - Math.sin(i * 1.6 + k) * h * .07 - (i % 3) * h * .025);
+    x.lineTo(w, h); x.fill();
+  });
+  x.fillStyle = '#c00d0d'; x.fillRect(w * .3, h * .62, w * .05, h * .06);
+  x.fillStyle = '#fff'; x.fillRect(w * .305, h * .645, w * .04, h * .03);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - .5) * 20; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  x.putImageData(d, 0, 0);
+  c.toBlob(b => { if (!items.length) add([new File([b], 'paisagem.png', {type: 'image/png'})], true); }, 'image/png');
+}
+
+/* ---------- events ---------- */
+$('#uses').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPreset(b.dataset.p); });
+RECOMP.forEach(k => $('#' + k).addEventListener('input', () => { if (!k.startsWith('sei')) markPreset('custom'); labels(); remember(); recompress(); }));
+NAMING.forEach(k => $('#' + k).addEventListener('input', () => { labels(); remember(); render(); }));
+$('#reset').addEventListener('click', () => { FIELDS.forEach(k => put(k, DEF[k])); markPreset('email'); labels(); remember(); recompress(); toast('Ajustes iniciais restaurados.'); });
+
+$('#pick').addEventListener('change', e => { add(e.target.files); e.target.value = ''; });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('on')));
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('on'); if (e.dataTransfer?.files?.length) add(e.dataTransfer.files); });
+addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) add(f); });
+
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'save') { const g = G[+b.dataset.k]; if (g) save(g.names[+b.dataset.p], g.parts[+b.dataset.p]); return; }
+  const li = b.closest('li[data-id]'); if (!li) return;
+  const it = items.find(i => i.id == li.dataset.id); if (!it) return;
+  if (b.dataset.a === 'del') { cleanup(it); items = items.filter(i => i !== it); afterChange(it); }
+  if (b.dataset.a === 'up') { const k = items.indexOf(it); if (k > 0) { [items[k - 1], items[k]] = [items[k], items[k - 1]]; afterChange(it); } }
+  if (b.dataset.a === 'cmp') compare(it);
+});
+function afterChange(it) { if (joinPhotos() && !it.pdf) rebuildBundle(); else render(); }
+$('#cx').addEventListener('input', e => setX(e.target.value));
+$('#stage').addEventListener('pointerdown', e => { if (!zoomed) { e.currentTarget.setPointerCapture(e.pointerId); move(e); } });
+$('#stage').addEventListener('pointermove', e => { if (!zoomed && e.currentTarget.hasPointerCapture(e.pointerId)) move(e); });
+function move(e) { const r = $('#stage').getBoundingClientRect(); setX(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)).toFixed(1)); }
+$('#zoom').addEventListener('click', () => setZoom(!zoomed));
+$('#dclose').addEventListener('click', () => $('#dlg').close());
+$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) $('#dlg').close(); });
+
+$('#clear').addEventListener('click', () => { items.forEach(cleanup); items = []; bundle = null; bundleTok++; run++; render(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+$('#all').addEventListener('click', async () => {
+  const files = G.flatMap(g => g.parts.map((p, i) => [g.names[i], p])); if (!files.length) return;
+  if (files.length === 1) return save(...files[0]);
+  const b = $('#all'), label = b.textContent; b.disabled = true; b.textContent = 'Juntando os arquivos…';
+  try {
+    if (!window.JSZip) await loadScript(CDN + 'jszip/3.10.1/jszip.min.js');
+    const z = new JSZip(), used = new Set();
+    for (const [name, blob] of files) { let n = name, k = 1; while (used.has(n.toLowerCase())) n = name.replace(/(\.\w+)$/, `-${++k}$1`); used.add(n.toLowerCase()); z.file(n, blob); }
+    await save(sei() ? (seiBase() || 'documentos') + '_SEI.zip' : 'arquivos-comprimidos.zip', await z.generateAsync({type: 'blob'}));
+  } catch { toast('Não foi possível juntar os arquivos. Verifique a internet ou baixe um por vez.'); }
+  b.textContent = label; b.disabled = false;
+});
+
+/* ---------- start ---------- */
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem('compressor:v3') || 'null'); } catch {}
+FIELDS.forEach(k => put(k, saved?.f && k in saved.f ? saved.f[k] : DEF[k]));
+markPreset(saved?.preset || 'sei');
+$('#ver').textContent = APP_VERSION;
+labels();
+render();
+sample();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
